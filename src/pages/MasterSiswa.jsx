@@ -12,7 +12,7 @@ import PageGuide from '../components/PageGuide';
 import { UserPlus, FileUp, Download, FileDown, X, MapPin } from 'lucide-react';
 import { loadXLSX } from '../utils/xlsxLoader';
 import { formatPhoneNumber } from '../utils/logic';
-import { preferredStudentKey } from '../utils/studentIdentity';
+import { identityToString, preferredStudentKey } from '../utils/studentIdentity';
 import { decimalToDMS, formatCoordinateInput, createMapsLink } from '../utils/coordinates';
 
 export default function MasterSiswa() {
@@ -83,6 +83,11 @@ export default function MasterSiswa() {
         ['SISWA001', '12345', '0012345678', 'Nama Lengkap', 'L', 'siswa@email.com', '6281234567890', 'Nama Orang Tua', '6281234567890', 'Alamat Lengkap', 'Siswa/Ketua Kelas/Wakil Ketua Kelas/Sekretaris/Wakil Sekretaris/Bendahara/Wakil Bendahara', 'Aktif']
       ];
       const ws = XLSX.utils.aoa_to_sheet(headers);
+      // Paksa contoh NISN menjadi teks agar Excel tidak membuang leading zero.
+      if (ws.C2) {
+        ws.C2.t = 's';
+        ws.C2.z = '@';
+      }
       XLSX.utils.book_append_sheet(wb, ws, 'Template Siswa');
       XLSX.writeFile(wb, 'Template_Master_Siswa.xlsx');
       showToast('Template berhasil diunduh.', 'success');
@@ -103,15 +108,15 @@ export default function MasterSiswa() {
         const data = new Uint8Array(event.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonData = XLSX.utils.sheet_to_json(sheet);
+        const jsonData = XLSX.utils.sheet_to_json(sheet, { raw: false });
 
         if (jsonData.length === 0) throw new Error('File kosong');
 
         // Map and validate
         const mappedData = jsonData.map(row => ({
-          ID_Siswa: row.ID_Siswa || `S${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-          NIS: row.NIS?.toString() || '',
-          NISN: row.NISN?.toString() || '',
+          ID_Siswa: identityToString(row.ID_Siswa) || `S${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          NIS: identityToString(row.NIS),
+          NISN: identityToString(row.NISN),
           Nama_Siswa: row.Nama_Siswa || '',
           'L/P': row['L/P'] || row.JK || 'L',
           Email: row.Email || '',
@@ -208,8 +213,8 @@ export default function MasterSiswa() {
     }
 
     const studentData = {
-      NISN: nisn,
-      NIS: nis,
+      NISN: identityToString(nisn),
+      NIS: identityToString(nis),
       Nama_Siswa: nama,
       'L/P': jk,
       Tempat_Lahir: tempatLahir,
@@ -267,8 +272,8 @@ export default function MasterSiswa() {
   const handleEditStudent = useCallback((student) => {
     setEditingStudent(student);
     setIsFormOpen(true);
-    setNisn(student.NISN || '');
-    setNis(student.NIS || '');
+    setNisn(identityToString(student.NISN));
+    setNis(identityToString(student.NIS));
     setTempatLahir(student.Tempat_Lahir || '');
     setTanggalLahir(student.Tanggal_Lahir || '');
     setTglMasukX(student.Tanggal_Masuk_X || '');
@@ -345,8 +350,8 @@ export default function MasterSiswa() {
 
     setIsSavingBulk(true);
     const updates = siswa.map(s => ({
-      ID_Siswa: s.ID_Siswa,
-      NISN: s.NISN,
+      ID_Siswa: identityToString(s.ID_Siswa),
+      NISN: identityToString(s.NISN),
       ...(bulkTglMasukX && { Tanggal_Masuk_X: bulkTglMasukX }),
       ...(bulkTglNaikXI && { Tanggal_Naik_XI: bulkTglNaikXI }),
       ...(bulkTglNaikXII && { Tanggal_Naik_XII: bulkTglNaikXII }),

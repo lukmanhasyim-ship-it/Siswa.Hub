@@ -29,6 +29,7 @@ import { formatDateIndo } from '../utils/logic';
 import {
   findStudentByIdentity,
   findStudentByKey,
+  identityToString,
   nisnToString,
   preferredStudentKey
 } from '../utils/studentIdentity';
@@ -136,14 +137,20 @@ export default function Panggilan() {
     e.preventDefault();
     if (!studentKey || !selectedStudent) return;
 
+    const idSiswa = identityToString(selectedStudent.ID_Siswa).trim();
+    if (!idSiswa) {
+      showToast('Siswa belum memiliki ID_Siswa. Perbaiki data di Master Siswa terlebih dahulu.', 'error');
+      return;
+    }
+
     setIsSaving(true);
     const finalAlasan = alasan === 'Lainnya' ? keteranganLainnya || 'Lainnya' : alasan;
 
     const newRow = {
       ID_Panggilan: 'PG' + Date.now(),
       Tanggal: format(new Date(), 'yyyy-MM-dd'),
-      ID_Siswa: selectedStudent?.ID_Siswa || '',
-      NISN: nisnToString(selectedStudent?.NISN),
+      ID_Siswa: idSiswa,
+      NISN: nisnToString(selectedStudent.NISN),
       Kategori: kategori,
       Alasan: finalAlasan,
       Tanggal_Pemanggilan: tanggalRencana,

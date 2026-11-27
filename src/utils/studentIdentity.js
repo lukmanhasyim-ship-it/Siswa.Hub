@@ -1,8 +1,14 @@
 // Identitas kanonik siswa adalah ID_Siswa. NISN hanya dipakai sebagai fallback
 // untuk data lama, karena formatnya bisa angka atau string dengan leading zero.
 
-export function nisnToString(value) {
+// Identitas (ID_Siswa/NIS/NISN) disimpan apa adanya sebagai teks.
+// Jangan memakai normalizeNisn untuk penyimpanan: itu hanya kunci pencocokan.
+export function identityToString(value) {
   return value === undefined || value === null ? '' : String(value);
+}
+
+export function nisnToString(value) {
+  return identityToString(value);
 }
 
 export function normalizeNisn(value) {

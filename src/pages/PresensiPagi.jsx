@@ -3,6 +3,7 @@ import { fetchGAS } from '../utils/gasClient';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { format } from 'date-fns';
+import { nisnToString } from '../utils/studentIdentity';
 import { id } from 'date-fns/locale';
 import { Sun, CheckCircle, Save, Info } from 'lucide-react';
 import Loading from '../components/Loading';
@@ -60,6 +61,11 @@ export default function PresensiPagi() {
     return `P${dateValue.replace(/-/g, '')}_${idSiswa}`;
   };
 
+  const getNisn = useCallback((idSiswa) => {
+    const student = siswa.find(s => String(s.ID_Siswa) === String(idSiswa));
+    return nisnToString(student?.NISN);
+  }, [siswa]);
+
   const isPresensiChanged = (current = {}, original = {}) => {
     return (current.Status_Pagi || '') !== (original.Status_Pagi || '');
   };
@@ -84,7 +90,9 @@ export default function PresensiPagi() {
       if (existing) {
         const finalStatus = existing.Status_Pagi === newStatus ? '' : newStatus;
         return prev.map(p =>
-          p.Tanggal === date && p.ID_Siswa === idSiswa ? { ...p, Status_Pagi: finalStatus } : p
+          p.Tanggal === date && p.ID_Siswa === idSiswa
+            ? { ...p, Status_Pagi: finalStatus, NISN: p.NISN || getNisn(idSiswa) }
+            : p
         );
       }
 
@@ -92,13 +100,14 @@ export default function PresensiPagi() {
         ID_Presensi: buildPresensiId(date, idSiswa),
         Tanggal: date,
         ID_Siswa: idSiswa,
+        NISN: getNisn(idSiswa),
         Status_Pagi: newStatus,
         Status_Siang: '',
         Keterangan: ''
       };
       return [...prev, newRecord];
     });
-  }, [canEdit, date]);
+  }, [canEdit, date, getNisn]);
 
   const handleKeteranganChange = useCallback((idSiswa, value) => {
     setKeterangan(prev => ({ ...prev, [idSiswa]: value }));
@@ -112,12 +121,17 @@ export default function PresensiPagi() {
       siswa.forEach(student => {
         const idx = nextPresensi.findIndex(p => p.Tanggal === date && p.ID_Siswa === student.ID_Siswa);
         if (idx >= 0) {
-          nextPresensi[idx] = { ...nextPresensi[idx], Status_Pagi: 'H' };
+          nextPresensi[idx] = {
+            ...nextPresensi[idx],
+            NISN: nextPresensi[idx].NISN || getNisn(student.ID_Siswa),
+            Status_Pagi: 'H'
+          };
         } else {
           nextPresensi.push({
             ID_Presensi: buildPresensiId(date, student.ID_Siswa),
             Tanggal: date,
             ID_Siswa: student.ID_Siswa,
+            NISN: getNisn(student.ID_Siswa),
             Status_Pagi: 'H',
             Status_Siang: '',
             Keterangan: ''
@@ -127,7 +141,7 @@ export default function PresensiPagi() {
       return nextPresensi;
     });
     showToast('Seluruh siswa ditandai Hadir Pagi.', 'success');
-  }, [canEdit, date, siswa, showToast]);
+  }, [canEdit, date, siswa, getNisn, showToast]);
 
   const handleSave = useCallback(async () => {
     if (!canEdit) return;
@@ -153,6 +167,7 @@ export default function PresensiPagi() {
             ID_Presensi: original?.ID_Presensi || buildPresensiId(date, record.ID_Siswa),
             Tanggal: date,
             ID_Siswa: record.ID_Siswa,
+            NISN: nisnToString(record.NISN || getNisn(record.ID_Siswa)),
             Status_Pagi: record.Status_Pagi || '',
             Status_Siang: record.Status_Siang || '',
             Keterangan: currentKeterangan
@@ -195,7 +210,7 @@ export default function PresensiPagi() {
     } finally {
       setIsSaving(false);
     }
-  }, [canEdit, presensi, originalPresensi, date, keterangan, showToast]);
+  }, [canEdit, presensi, originalPresensi, date, keterangan, getNisn, showToast]);
 
   if (loading) return <Loading message="Membuka buku absen pagi..." />;
 

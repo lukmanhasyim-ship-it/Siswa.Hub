@@ -24,6 +24,22 @@ function normalizeNisnValue(value) {
   return value.toString().trim().replace(/^0+/, '');
 }
 
+// Identitas (ID_Siswa/NIS/NISN) disimpan sebagai teks apa adanya.
+// normalizeNisnValue hanya untuk pencocokan, bukan untuk penyimpanan.
+function identityValueToString(value) {
+  if (value === null || value === undefined) return '';
+  return value.toString();
+}
+
+function setIdentityColumnsAsText(sheet, headers) {
+  ['ID_Siswa', 'NIS', 'NISN'].forEach(function(name) {
+    var idx = headers.indexOf(name);
+    if (idx === -1) return;
+    var lastRow = Math.max(sheet.getLastRow(), 2);
+    sheet.getRange(1, idx + 1, lastRow, 1).setNumberFormat('@');
+  });
+}
+
 function findStudentByIdentity(students, item) {
   var idSiswa = item && item.ID_Siswa !== undefined && item.ID_Siswa !== null
     ? item.ID_Siswa.toString().trim() : '';
@@ -454,6 +470,22 @@ function appendData(sheetName, dataObj) {
 
     ensureHeaders(sheet, dataObj);
     var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    setIdentityColumnsAsText(sheet, headers);
+
+    // Lengkapi identitas siswa dari Master_Siswa. Berlaku untuk semua sheet yang
+    // punya ID_Siswa dan NISN, termasuk Log_Panggilan dan Keuangan.
+    if (headers.indexOf('ID_Siswa') !== -1 && headers.indexOf('NISN') !== -1 &&
+        (!identityValueToString(dataObj.ID_Siswa).trim() || !identityValueToString(dataObj.NISN).trim())) {
+      var matchedStudent = findStudentByIdentity(readData('Master_Siswa'), dataObj);
+      if (matchedStudent) {
+        if (!identityValueToString(dataObj.ID_Siswa).trim() && identityValueToString(matchedStudent.ID_Siswa).trim()) {
+          dataObj.ID_Siswa = identityValueToString(matchedStudent.ID_Siswa).trim();
+        }
+        if (!identityValueToString(dataObj.NISN).trim() && matchedStudent.NISN !== undefined && matchedStudent.NISN !== null) {
+          dataObj.NISN = identityValueToString(matchedStudent.NISN).trim();
+        }
+      }
+    }
 
     // Add Timestamp for Presensi sheet
     if (sheetName === 'Presensi') {
@@ -467,7 +499,11 @@ function appendData(sheetName, dataObj) {
 
     var rowData = headers.map(function(header) {
       var value = dataObj[header];
-      return value !== undefined && value !== null ? formatDateValue(value, header) : '';
+      if (value === undefined || value === null) value = '';
+      if (header === 'ID_Siswa' || header === 'NIS' || header === 'NISN') {
+        value = identityValueToString(value);
+      }
+      return formatDateValue(value, header);
     });
 
     sheet.appendRow(rowData);
@@ -497,6 +533,7 @@ function updateData(sheetName, id, updateObj) {
 
     var headers = data[0];
     var headerMap = buildHeaderIndex(headers);
+    setIdentityColumnsAsText(sheet, headers);
     var pkIndex = 0; 
 
     // Auto-detect PK index if the first column isn't it
@@ -519,7 +556,12 @@ function updateData(sheetName, id, updateObj) {
         
         for (var key in updateObj) {
           if (headerMap[key] !== undefined) {
-            rowValues[0][headerMap[key]] = formatDateValue(updateObj[key], key);
+            var value = updateObj[key];
+            if (value === undefined || value === null) value = '';
+            if (key === 'ID_Siswa' || key === 'NIS' || key === 'NISN') {
+              value = identityValueToString(value);
+            }
+            rowValues[0][headerMap[key]] = formatDateValue(value, key);
           }
         }
         rowRange.setValues(rowValues);
@@ -1658,10 +1700,15 @@ function bulkCreateTerlambat(dataList) {
 
     ensureHeaders(sheet, rows[0]);
     var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    setIdentityColumnsAsText(sheet, headers);
     var values = rows.map(function(row) {
       return headers.map(function(header) {
         var value = row[header];
-        return value !== undefined && value !== null ? formatDateValue(value, header) : '';
+        if (value === undefined || value === null) value = '';
+        if (header === 'ID_Siswa' || header === 'NIS' || header === 'NISN') {
+          value = identityValueToString(value);
+        }
+        return formatDateValue(value, header);
       });
     });
 

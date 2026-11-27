@@ -317,7 +317,13 @@ export default function Keuangan() {
       return;
     }
 
-    const selectedStudent = activeStudents.find(s => String(s.ID_Siswa) === String(idSiswa));
+    // NISN dihitung ulang dari Master_Siswa saat simpan, agar antrean lama yang
+    // NISN-nya kosong/tidak bertipe string tetap terisi dengan benar.
+    const resolveStudent = (item) =>
+      siswa.find(s => String(s.ID_Siswa) === String(item.ID_Siswa))
+      || activeStudents.find(s => String(s.ID_Siswa) === String(item.ID_Siswa));
+
+    const selectedStudent = resolveStudent({ ID_Siswa: idSiswa });
     
     setSaving(true);
     try {
@@ -352,9 +358,13 @@ export default function Keuangan() {
       } else {
         // Antrean disimpan sekaligus dalam satu permintaan. localId hanya untuk UI.
         const items = queue.map((item) => {
+          const student = resolveStudent(item);
           const row = { ...item };
           delete row.localId;
-          return row;
+          return {
+            ...row,
+            NISN: nisnToString(row.NISN || student?.NISN)
+          };
         });
         await fetchGAS('BULK_CREATE', { sheet: 'Keuangan', data: items });
 
@@ -389,7 +399,7 @@ export default function Keuangan() {
     } finally {
       setSaving(false);
     }
-  }, [canEdit, idSiswa, amountValue, isAmountWarning, tipe, keterangan, tanggal, editingTrx, queue, totalQueue, activeStudents, user, userEmail, showToast, loadKeuangan]);
+  }, [canEdit, idSiswa, amountValue, isAmountWarning, tipe, keterangan, tanggal, editingTrx, queue, totalQueue, siswa, activeStudents, user, userEmail, showToast, loadKeuangan]);
 
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
