@@ -1,10 +1,11 @@
 import { fetchGAS } from './gasClient';
+import { findStudentByKey } from './studentIdentity';
 
 /**
  * Send a notification to specific roles and/or a specific student
  * @param {Array} studentsList - The full student list to find recipients
  * @param {Object} options - {
- *   subjectId: string, // NISN or ID_Siswa of the primary subject
+ *   subjectId: string, // ID_Siswa (NISN hanya fallback untuk data lama)
  *   targetRoles: Array, // Roles to notify (e.g., ['Bendahara', 'Ketua Kelas', 'Wali Kelas'])
  *   message: string,
  *   type: 'info' | 'success' | 'alert',
@@ -36,9 +37,7 @@ export async function sendNotification(studentsList, options) {
 
   // 2. Specific Student
   if (includeSelf && subjectId) {
-    const student = studentsList.find(s => 
-      String(s.NISN) === String(subjectId) || String(s.ID_Siswa) === String(subjectId)
-    );
+    const student = findStudentByKey(studentsList, subjectId);
     if (student && student.Email) {
       recipients.add({ 
         email: student.Email, 

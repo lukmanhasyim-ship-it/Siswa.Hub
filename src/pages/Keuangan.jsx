@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { fetchGAS } from '../utils/gasClient';
 import { formatIDR } from '../utils/logic';
+import { nisnToString } from '../utils/studentIdentity';
 import { format, startOfWeek, endOfWeek, isWithinInterval } from 'date-fns';
 import Loading from '../components/Loading';
 import Skeleton, { SkeletonStats, SkeletonTable } from '../components/Skeleton';
@@ -34,7 +35,7 @@ function normalizeQueueItem(item) {
       ? item.ID_Transaksi
       : `K${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
     ID_Siswa: idSiswa,
-    NISN: typeof item.NISN === 'string' ? item.NISN : '',
+    NISN: nisnToString(item.NISN),
     Tipe: item.Tipe === 'Keluar' ? 'Keluar' : 'Masuk',
     Jumlah: jumlah,
     Keterangan: typeof item.Keterangan === 'string' ? item.Keterangan : '',
@@ -267,7 +268,7 @@ export default function Keuangan() {
       localId: `Q${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
       ID_Transaksi: `K${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
       ID_Siswa: idSiswa,
-      NISN: selectedStudent?.NISN || '',
+      NISN: nisnToString(selectedStudent?.NISN),
       Tipe: tipe,
       Jumlah: amountValue,
       Keterangan: keterangan,
@@ -323,7 +324,7 @@ export default function Keuangan() {
       if (mode === 'edit') {
         const updatedData = {
           ID_Siswa: idSiswa,
-          NISN: selectedStudent?.NISN || '',
+          NISN: nisnToString(selectedStudent?.NISN),
           Tipe: tipe,
           Jumlah: amountValue,
           Keterangan: keterangan,

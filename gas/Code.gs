@@ -18,6 +18,34 @@ var READ_ONLY_ACTIONS = {
   GET_TRIGGER_STATUS: true
 };
 
+// ID_Siswa adalah acuan utama; NISN hanya fallback (bisa angka/string leading zero).
+function normalizeNisnValue(value) {
+  if (value === null || value === undefined) return '';
+  return value.toString().trim().replace(/^0+/, '');
+}
+
+function findStudentByIdentity(students, item) {
+  var idSiswa = item && item.ID_Siswa !== undefined && item.ID_Siswa !== null
+    ? item.ID_Siswa.toString().trim() : '';
+  var nisn = normalizeNisnValue(item && item.NISN);
+  var list = students || [];
+
+  if (idSiswa) {
+    for (var i = 0; i < list.length; i++) {
+      var studentId = list[i].ID_Siswa !== undefined && list[i].ID_Siswa !== null
+        ? list[i].ID_Siswa.toString().trim() : '';
+      if (studentId === idSiswa) return list[i];
+    }
+  }
+
+  if (nisn) {
+    for (var j = 0; j < list.length; j++) {
+      if (normalizeNisnValue(list[j].NISN) === nisn) return list[j];
+    }
+  }
+  return null;
+}
+
 function getCacheVersion() {
   var props = PropertiesService.getScriptProperties();
   var version = props.getProperty(DATA_CACHE_VERSION_KEY);
@@ -233,9 +261,7 @@ function handleResponse(e) {
         // Otomatis buat notifikasi jika transaksi keuangan (Pembayaran Kas)
         if (payload && payload.sheet === 'Keuangan' && payload.data.Tipe === 'Masuk') {
           try {
-            var student = readCachedData('Master_Siswa').find(function(s) { 
-              return s.NISN.toString() === payload.data.NISN.toString(); 
-            });
+            var student = findStudentByIdentity(readCachedData('Master_Siswa'), payload.data);
             if (student && student.Email) {
               createNotification(
                 'Pembayaran berhasil sebesar Rp ' + Number(payload.data.Jumlah).toLocaleString('id-ID') + ' (' + payload.data.Keterangan + ')', 

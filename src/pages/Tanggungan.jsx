@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { fetchGAS } from '../utils/gasClient';
 import { formatIDR } from '../utils/logic';
+import { getIdentityKeys } from '../utils/studentIdentity';
 import {
   format,
   startOfWeek,
@@ -68,7 +69,7 @@ export default function Tanggungan() {
   }, [user.email, showToast]);
 
   const activeStudents = useMemo(() => {
-    return siswa.filter((item) => item.NISN && item.Status_Aktif === 'Aktif');
+    return siswa.filter((item) => item.ID_Siswa && item.Status_Aktif !== 'Tidak Aktif');
   }, [siswa]);
 
   // Filter keuangan berdasarkan periode
@@ -93,28 +94,39 @@ export default function Tanggungan() {
   }, [keuangan, periodType, selectedDate]);
 
   const periodReport = useMemo(() => {
-    const report = {};
+    const reportByKey = {};
+    const entries = [];
+
     activeStudents.forEach((student) => {
-      report[student.NISN] = {
+      const entry = {
         siswa: student,
         totalBayar: 0,
         transaksiCount: 0,
         transaksi: []
       };
+      entries.push(entry);
+      getIdentityKeys(student).forEach((key) => {
+        reportByKey[key] = entry;
+      });
     });
 
     filteredKeuangan.forEach((trx) => {
-      if (trx.Tipe === 'Masuk' && report[trx.NISN]) {
-        report[trx.NISN].totalBayar += Number(trx.Jumlah);
-        report[trx.NISN].transaksiCount += 1;
-        report[trx.NISN].transaksi.push(trx);
-      }
+      if (trx.Tipe !== 'Masuk') return;
+
+      const matched = getIdentityKeys(trx)
+        .map((key) => reportByKey[key])
+        .find(Boolean);
+      if (!matched) return;
+
+      matched.totalBayar += Number(trx.Jumlah) || 0;
+      matched.transaksiCount += 1;
+      matched.transaksi.push(trx);
     });
 
-    return Object.values(report)
+    return entries
       .filter(item =>
-        item.siswa.Nama_Siswa.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.siswa.NISN.includes(searchTerm)
+        String(item.siswa.Nama_Siswa ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(item.siswa.NISN ?? '').includes(searchTerm)
       )
       .sort((a, b) => a.totalBayar - b.totalBayar);
   }, [activeStudents, filteredKeuangan, searchTerm]);
@@ -338,7 +350,7 @@ export default function Tanggungan() {
                     </div>
                   </td>
                 </tr>
-              ) : periodReport.map((item) => {
+              ) : periodReport.map((item, index) => {
                 // Kalkulasi target individu sesuai filter periode
                 let targetIndividu = nominalIuran;
                 if (periodType === 'month') {
@@ -363,12 +375,12 @@ export default function Tanggungan() {
                 const isPartial = item.totalBayar > 0 && item.totalBayar < targetIndividu;
 
                 return (
-                  <tr key={item.siswa.NISN} className="group hover:bg-slate-50 transition-colors">
+                  <tr key={item.siswa.ID_Siswa || item.siswa.NISN || index} className="group hover:bg-slate-50 transition-colors">
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm transition-transform group-hover:scale-110 ${isPaid ? 'bg-emerald-100 text-emerald-600' : isPartial ? 'bg-amber-100 text-amber-600' : 'bg-rose-100 text-rose-600'
                           }`}>
-                          {item.siswa.Nama_Siswa.charAt(0)}
+                          {String(item.siswa.Nama_Siswa ?? '?').charAt(0)}
                         </div>
                         <div>
                           <p className="font-black text-slate-800 leading-none mb-1">{item.siswa.Nama_Siswa}</p>

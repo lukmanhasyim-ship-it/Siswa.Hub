@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { fetchGAS } from '../utils/gasClient';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +26,12 @@ import {
 import Loading from '../components/Loading';
 import { sendNotification } from '../utils/notifications';
 import { formatDateIndo } from '../utils/logic';
+import {
+  findStudentByIdentity,
+  findStudentByKey,
+  nisnToString,
+  preferredStudentKey
+} from '../utils/studentIdentity';
 import ImageLightbox from '../components/ImageLightbox';
 
 export default function Panggilan() {
@@ -33,7 +39,8 @@ export default function Panggilan() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const location = useLocation();
-  // Initialize directly from navigation state (dashboard alerts) instead of syncing in an effect.
+  // ID_Siswa adalah acuan utama; nisn hanya diterima dari navigasi lama.
+  const passedIdSiswa = location.state?.idSiswa;
   const passedNisn = location.state?.nisn;
   const passedAlasan = location.state?.alasan;
   const [log, setLog] = useState([]);
@@ -47,7 +54,7 @@ export default function Panggilan() {
   const [lightboxImages, setLightboxImages] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  const [nisn, setNisn] = useState(passedNisn || '');
+  const [studentKey, setStudentKey] = useState(passedIdSiswa || passedNisn || '');
   const [kategori, setKategori] = useState('Panggilan Wali');
   const [alasan, setAlasan] = useState('Lainnya');
   const [keteranganLainnya, setKeteranganLainnya] = useState(passedAlasan || '');
@@ -119,9 +126,15 @@ export default function Panggilan() {
     load();
   }, [showToast]);
 
+  // NISN dari navigasi lama tetap bisa dipetakan ke siswa yang benar.
+  const selectedStudent = useMemo(
+    () => findStudentByKey(siswa, studentKey),
+    [siswa, studentKey]
+  );
+
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
-    if (!nisn) return;
+    if (!studentKey || !selectedStudent) return;
 
     setIsSaving(true);
     const finalAlasan = alasan === 'Lainnya' ? keteranganLainnya || 'Lainnya' : alasan;
@@ -129,7 +142,8 @@ export default function Panggilan() {
     const newRow = {
       ID_Panggilan: 'PG' + Date.now(),
       Tanggal: format(new Date(), 'yyyy-MM-dd'),
-      NISN: nisn,
+      ID_Siswa: selectedStudent?.ID_Siswa || '',
+      NISN: nisnToString(selectedStudent?.NISN),
       Kategori: kategori,
       Alasan: finalAlasan,
       Tanggal_Pemanggilan: tanggalRencana,
@@ -141,10 +155,10 @@ export default function Panggilan() {
       await fetchGAS('CREATE', { sheet: 'Log_Panggilan', data: newRow });
 
       // Notify Student and Officers via Centralized Utility
-      const calledStudentName = siswa.find(s => String(s.NISN) === String(nisn))?.Nama_Siswa || nisn;
+      const calledStudentName = selectedStudent?.Nama_Siswa || studentKey;
 
       await sendNotification(siswa, {
-        subjectId: nisn,
+        subjectId: preferredStudentKey(selectedStudent),
         targetRoles: ['Ketua Kelas', 'Wakil Ketua Kelas', 'Sekretaris', 'Wakil Sekretaris', 'Bendahara', 'Wakil Bendahara', 'Wali Kelas'],
         message: `Halo Pengurus Kelas! Sekadar info, Wali Kelas sedang mendampingi ${calledStudentName} terkait ${kategori}. Tetap semangat ya menjadi teladan di kelas!`,
         selfMessage: `Halo! Wali Kelas ingin mengobrol sebentar terkait ${kategori} (${finalAlasan}). Yuk, sempatkan waktu untuk diskusi santai bersama, kami peduli dengan prosesmu!`,
@@ -155,7 +169,7 @@ export default function Panggilan() {
 
       setLog(prev => [newRow, ...prev]);
       showToast('Surat panggilan berhasil dibuat.', 'success');
-      setNisn('');
+      setStudentKey('');
       setKeteranganLainnya('');
       setTanggalRencana(format(new Date(), 'yyyy-MM-dd'));
     } catch (error) {
@@ -164,7 +178,7 @@ export default function Panggilan() {
     } finally {
       setIsSaving(false);
     }
-  }, [nisn, alasan, keteranganLainnya, kategori, showToast, tanggalRencana, siswa, user]);
+  }, [studentKey, selectedStudent, siswa, alasan, keteranganLainnya, kategori, showToast, tanggalRencana, user]);
 
 
   const handleSaveTindakLanjut = async (e) => {
@@ -269,8 +283,8 @@ export default function Panggilan() {
   };
 
   const filteredLog = log.filter(item => {
-    const s = siswa.find(s => String(s.NISN) === String(item.NISN));
-    const searchStr = (s?.Nama_Siswa || item.NISN || '').toLowerCase() +
+    const s = findStudentByIdentity(siswa, item);
+    const searchStr = (s?.Nama_Siswa || item.NISN || item.ID_Siswa || '').toLowerCase() +
       (item.Kategori || '').toLowerCase() +
       (item.Alasan || '').toLowerCase();
     return searchStr.includes(searchTerm.toLowerCase());
@@ -336,12 +350,12 @@ export default function Panggilan() {
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-2">Pilih Siswa</label>
                 <select
                   className="input-field"
-                  value={nisn}
-                  onChange={e => setNisn(e.target.value)}
+                  value={selectedStudent ? preferredStudentKey(selectedStudent) : ''}
+                  onChange={e => setStudentKey(e.target.value)}
                   required
                 >
                   <option value="">-- Nama Siswa --</option>
-                  {siswa.map(s => <option key={s.NISN} value={s.NISN}>{s.Nama_Siswa} ({s.NISN})</option>)}
+                  {siswa.map(s => <option key={preferredStudentKey(s)} value={preferredStudentKey(s)}>{s.Nama_Siswa} ({s.NISN})</option>)}
                 </select>
               </div>
 
@@ -491,7 +505,7 @@ export default function Panggilan() {
                       </td>
                     </tr>
                   ) : filteredLog.slice(0, 5).map((item, idx) => {
-                    const s = siswa.find(s => String(s.NISN) === String(item.NISN));
+                    const s = findStudentByIdentity(siswa, item);
                     const isSelesai = item.Status_Selesai === 'Selesai';
                     const isDitolak = item.Status_Selesai === 'Ditolak';
                     const isSelected = selectedLogs.includes(item.ID_Panggilan);
@@ -531,7 +545,7 @@ export default function Panggilan() {
                               {s?.Picture ? <img src={s.Picture} className="w-full h-full object-cover" /> : (s?.Nama_Siswa?.charAt(0) || '?')}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="text-[11px] font-black text-slate-800 truncate">{s ? s.Nama_Siswa : item.NISN}</span>
+                              <span className="text-[11px] font-black text-slate-800 truncate">{s ? s.Nama_Siswa : (item.NISN || item.ID_Siswa)}</span>
                               <span className="text-[9px] font-bold text-slate-400">{item.NISN}</span>
                             </div>
                           </div>
@@ -804,7 +818,7 @@ export default function Panggilan() {
               </div>
               <h3 className="text-2xl font-bold text-slate-800 mb-2">Hapus Log Panggilan?</h3>
               <p className="text-slate-500 mb-4 text-sm leading-relaxed">
-                Anda akan menghapus log panggilan untuk <strong>{siswa.find(s => String(s.NISN) === String(deleteTarget.NISN))?.Nama_Siswa || deleteTarget.NISN}</strong>.
+                Anda akan menghapus log panggilan untuk <strong>{findStudentByIdentity(siswa, deleteTarget)?.Nama_Siswa || deleteTarget.NISN || deleteTarget.ID_Siswa}</strong>.
               </p>
               <p className="text-slate-500 mb-6 text-sm leading-relaxed">
                 Tindakan ini akan <span className="text-red-600 font-bold underline">MEMPENGARUHI LAPORAN AKHIR WALI</span> dan <span className="text-red-600 font-bold underline">TIDAK DAPAT DIBATALKAN</span>.

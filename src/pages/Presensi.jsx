@@ -44,8 +44,8 @@ export default function Presensi() {
 
   const getStatusKey = (waktu) => (waktu === 'pagi' ? 'Status_Pagi' : 'Status_Siang');
 
-  const buildPresensiId = (dateValue, nisn) => {
-    return `P${dateValue.replace(/-/g, '')}_${nisn}`;
+  const buildPresensiId = (dateValue, idSiswa) => {
+    return `P${dateValue.replace(/-/g, '')}_${idSiswa}`;
   };
 
   const isPresensiChanged = (current = {}, original = {}) => {
@@ -92,10 +92,10 @@ export default function Presensi() {
     });
   }, [canEdit, date]);
 
-  const handleKeteranganChange = useCallback((nisn, value) => {
+  const handleKeteranganChange = useCallback((idSiswa, value) => {
     setKeterangan(prev => ({
       ...prev,
-      [nisn]: value
+      [idSiswa]: value
     }));
   }, []);
 
@@ -181,10 +181,10 @@ export default function Presensi() {
           .filter(p => p.Tanggal === date)
           .map(p => ({
             ...p,
-            Keterangan: keterangan[p.NISN] !== undefined ? keterangan[p.NISN] : p.Keterangan || ''
+            Keterangan: keterangan[p.ID_Siswa] !== undefined ? keterangan[p.ID_Siswa] : p.Keterangan || ''
           }));
 
-        // Pastikan tidak ada duplikasi NISN untuk tanggal yang sama
+        // Pastikan tidak ada duplikasi ID_Siswa untuk tanggal yang sama
         const uniqueTodayRecords = todayRecords.reduce((acc, record) => {
           const existingIndex = acc.findIndex(r => r.ID_Siswa === record.ID_Siswa);
           if (existingIndex >= 0) {

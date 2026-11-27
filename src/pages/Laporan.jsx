@@ -11,6 +11,7 @@ import {
 } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { fetchGAS } from '../utils/gasClient';
+import { findStudentByIdentity, preferredStudentKey } from '../utils/studentIdentity';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -1002,7 +1003,8 @@ export default function Laporan() {
                   {(() => {
                     const studentCallCounts = {};
                     filteredPanggilan.forEach(pg => {
-                      const id = String(pg.NISN || pg.ID_Siswa);
+                      const student = findStudentByIdentity(siswa, pg);
+                      const id = preferredStudentKey(student || pg);
                       if (!studentCallCounts[id]) {
                         studentCallCounts[id] = { total: 0, selesai: 0, dates: [] };
                       }
@@ -1013,7 +1015,7 @@ export default function Laporan() {
 
                     const groupedData = Object.entries(studentCallCounts)
                       .map(([id, counts]) => {
-                        const s = siswa.find(item => String(item.ID_Siswa) === id || String(item.NISN) === id);
+                        const s = siswa.find(item => preferredStudentKey(item) === id);
                         return { id, name: s?.Nama_Siswa || id, ...counts };
                       })
                       .sort((a, b) => b.total - a.total);
@@ -1077,7 +1079,8 @@ export default function Laporan() {
                     let studentCounters = {};
                     const sortedAllPanggilan = [...panggilan].sort((a, b) => new Date(a.Tanggal) - new Date(b.Tanggal));
                     sortedAllPanggilan.forEach(pg => {
-                      const id = String(pg.NISN || pg.ID_Siswa);
+                      const student = findStudentByIdentity(siswa, pg);
+                      const id = preferredStudentKey(student || pg);
                       if (!studentCounters[id]) studentCounters[id] = 0;
                       studentCounters[id]++;
                       pg._callIndex = studentCounters[id];
@@ -1088,7 +1091,7 @@ export default function Laporan() {
                     }
 
                     return filteredPanggilan.map((pg, i) => {
-                      const s = siswa.find(item => item.ID_Siswa === pg.ID_Siswa || String(item.NISN) === String(pg.NISN));
+                      const s = findStudentByIdentity(siswa, pg);
                       return (
                         <tr key={i} className="hover:bg-slate-50 transition-colors font-bold text-[10px]">
                           <td className="text-slate-400 font-bold text-[10px] text-center px-1">{i + 1}</td>

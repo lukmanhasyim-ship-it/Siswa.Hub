@@ -12,6 +12,7 @@ import PageGuide from '../components/PageGuide';
 import { UserPlus, FileUp, Download, FileDown, X, MapPin } from 'lucide-react';
 import { loadXLSX } from '../utils/xlsxLoader';
 import { formatPhoneNumber } from '../utils/logic';
+import { preferredStudentKey } from '../utils/studentIdentity';
 import { decimalToDMS, formatCoordinateInput, createMapsLink } from '../utils/coordinates';
 
 export default function MasterSiswa() {
@@ -356,7 +357,7 @@ export default function MasterSiswa() {
       const res = await fetchGAS('BULK_UPDATE_MASTER_HISTORY', { data: updates });
       if (res.status === 'success') {
         setSiswa(prev => prev.map(s => {
-          const up = updates.find(u => u.NISN === s.NISN);
+          const up = updates.find(u => String(u.ID_Siswa) === String(s.ID_Siswa));
           return up ? { ...s, ...up } : s;
         }));
         showToast('Histori kls berhasil diterapkan ke semua siswa.', 'success');
@@ -511,11 +512,11 @@ export default function MasterSiswa() {
           ) : (
             siswa.map(student => (
               <StudentCard
-                key={student.NISN}
+                key={preferredStudentKey(student)}
                 student={student}
                 onWaClick={role === 'Wali Kelas' ? handleWA : undefined}
                 onWaStudentClick={role === 'Wali Kelas' ? handleWASiswa : undefined}
-                onContactClick={role === 'Wali Kelas' ? (s) => navigate('/panggilan', { state: { nisn: s.NISN || s.ID_Siswa } }) : undefined}
+                onContactClick={role === 'Wali Kelas' ? (s) => navigate('/panggilan', { state: { idSiswa: preferredStudentKey(s), nisn: s.NISN } }) : undefined}
                 onEdit={canAddStudent ? handleEditStudent : undefined}
                 onDelete={canAddStudent ? handleDeleteStudent : undefined}
                 canSeeLocation={role === 'Wali Kelas'}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, User, X, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { preferredStudentKey } from '../utils/studentIdentity';
 
 export default function SearchModal({ isOpen, onClose, students }) {
   const [query, setQuery] = useState('');
@@ -72,9 +73,9 @@ export default function SearchModal({ isOpen, onClose, students }) {
               <p className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">Siswa Ditemukan</p>
               {filteredStudents.map((s) => (
                 <button
-                  key={s.NISN || s.ID_Siswa}
+                  key={preferredStudentKey(s)}
                   onClick={() => {
-                    navigate('/master-siswa', { state: { highlight: s.NISN || s.ID_Siswa } });
+                    navigate('/master-siswa', { state: { highlight: preferredStudentKey(s) } });
                     handleClose();
                   }}
                   className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-emerald-50 text-left transition-all group"

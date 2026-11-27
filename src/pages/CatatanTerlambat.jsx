@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchGAS } from '../utils/gasClient';
+import { nisnToString } from '../utils/studentIdentity';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { format } from 'date-fns';
@@ -31,7 +32,7 @@ function normalizeQueueItem(item, tanggal) {
   return {
     localId: typeof item.localId === 'string' && item.localId ? item.localId : makeLocalId(),
     ID_Siswa: idSiswa,
-    NISN: typeof item.NISN === 'string' ? item.NISN : '',
+    NISN: nisnToString(item.NISN),
     Nama_Siswa: typeof item.Nama_Siswa === 'string' ? item.Nama_Siswa : idSiswa,
     Keterangan: typeof item.Keterangan === 'string' ? item.Keterangan : '',
     Dicatat_Oleh: typeof item.Dicatat_Oleh === 'string' ? item.Dicatat_Oleh : '',
@@ -202,7 +203,7 @@ export default function CatatanTerlambat() {
     const item = normalizeQueueItem({
       localId: makeLocalId(),
       ID_Siswa: idSiswa,
-      NISN: selectedSiswa.NISN || '',
+      NISN: nisnToString(selectedSiswa.NISN),
       Nama_Siswa: selectedSiswa.Nama_Siswa,
       Keterangan: keterangan,
       Dicatat_Oleh: user.email || '',

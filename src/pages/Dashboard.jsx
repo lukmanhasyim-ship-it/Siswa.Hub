@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { format, startOfWeek, endOfWeek, parseISO } from 'date-fns';
 import { fetchGAS } from '../utils/gasClient';
 import { calculateDisciplineStatus, formatIDR } from '../utils/logic';
+import { matchesStudentIdentity, preferredStudentKey } from '../utils/studentIdentity';
 import StudentCard from '../components/StudentCard';
 import { Users, Wallet, AlertTriangle, CheckCircle2, Bell, ChevronRight, Calendar, Info, Clock } from 'lucide-react';
 import Loading from '../components/Loading';
@@ -184,7 +185,7 @@ export default function Dashboard() {
 
     data.siswa.forEach(student => {
       const studentPanggilan = (data.panggilan || [])
-        .filter(pg => String(pg.NISN) === String(student.NISN) || String(pg.NISN) === String(student.ID_Siswa))
+        .filter(pg => matchesStudentIdentity(pg, student))
         .sort((a, b) => new Date(b.Tanggal) - new Date(a.Tanggal));
 
       const latestPg = studentPanggilan[0];
@@ -252,7 +253,8 @@ export default function Dashboard() {
   const handleDirectCall = useCallback((student, discipline, detailReason) => {
     navigate('/panggilan', { 
       state: { 
-        nisn: student.NISN || student.ID_Siswa,
+        idSiswa: preferredStudentKey(student),
+        nisn: student.NISN,
         alasan: detailReason
       } 
     });
@@ -278,7 +280,7 @@ export default function Dashboard() {
 
     try {
       const pg = (data.panggilan || []).find(p =>
-        (String(p.NISN) === String(student.NISN) || String(p.NISN) === String(student.ID_Siswa)) &&
+        matchesStudentIdentity(p, student) &&
         p.Status_Selesai !== 'Selesai' &&
         p.Status_Selesai !== 'Ditolak'
       );
