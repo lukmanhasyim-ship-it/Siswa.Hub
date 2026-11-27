@@ -1,7 +1,7 @@
-# Siswa.Hub v5.0.1 — Ekosistem Manajemen Kelas Digital Premium
+# Siswa.Hub v5.0.2 — Ekosistem Manajemen Kelas Digital Premium
 
 ![License](https://img.shields.io/badge/License-Private-red.svg)
-![Version](https://img.shields.io/badge/Version-5.0.1-emerald.svg)
+![Version](https://img.shields.io/badge/Version-5.0.2-emerald.svg)
 ![React](https://img.shields.io/badge/Frontend-React%2019-blue.svg)
 ![Backend](https://img.shields.io/badge/Backend-Google%20Apps%20Script-orange.svg)
 
@@ -9,7 +9,19 @@
 
 ---
 
-## 🆕 Versi 5.0.1 — Antrean Catatan Terlambat
+## 🆕 Versi 5.0.2 — Identitas Siswa & Panduan Upgrade
+
+*   **Identitas Siswa Konsisten**: `ID_Siswa` kini menjadi kunci utama di seluruh halaman; `NISN` hanya fallback untuk data lama. Pencocokan Dashboard, Laporan, Panggilan, Kas, Tanggungan, dan notifikasi memakai satu helper yang sama.
+*   **NIS/NISN Tetap Teks**: Kolom `ID_Siswa`, `NIS`, dan `NISN` disimpan sebagai teks apa adanya di Sheet, sehingga *leading zero* tidak hilang saat impor Excel maupun penyimpanan dari aplikasi.
+*   **Backfill Otomatis**: Apps Script melengkapi `ID_Siswa`/`NISN` yang kosong dari `Master_Siswa` saat data presensi, keuangan, panggilan, dan catatan terlambat disimpan.
+*   **Laporan Keterlambatan Harian**: Laporan Harian kini menampilkan daftar siswa yang tercatat terlambat beserta keterangannya pada tanggal terpilih, terpisah dari filter pencarian presensi.
+*   **Panduan Upgrade**: Dokumen [PANDUAN_UPDATE.md](PANDUAN_UPDATE.md) merinci langkah update/upgrade, file dan konfigurasi yang wajib dipertahankan, serta prosedur rollback.
+
+> 📘 Sebelum meng-upgrade, baca [PANDUAN_UPDATE.md](PANDUAN_UPDATE.md) untuk daftar konfigurasi yang tidak boleh ditimpa.
+
+---
+
+## Versi 5.0.1 — Antrean Catatan Terlambat
 
 *   **Antrean per Tanggal**: Tombol **Catat Terlambat** kini memasukkan siswa ke daftar antrean lokal sesuai tanggal yang dipilih di header (bukan langsung ke Sheet). Antrean tanggal lain tetap tersimpan dan tidak tercampur.
 *   **Simpan Massal & Draft**: Tombol **Simpan Catatan** di bawah daftar antrean mengirim seluruh catatan tanggal itu dalam satu permintaan `BULK_CREATE_TERLAMBAT`. Draft keterangan dan antrean bertahan setelah halaman di-refresh.

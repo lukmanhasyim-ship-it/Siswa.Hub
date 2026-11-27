@@ -2,6 +2,28 @@
 
 Semua perubahan signifikan pada Siswa.Hub dicatat di file ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan versi menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.0.2] - 2026-11-27
+
+### Ditambahkan
+
+- `PANDUAN_UPDATE.md` sebagai panduan upgrade pengguna: langkah update, daftar file dan konfigurasi yang wajib dipertahankan, serta prosedur rollback ke versi sebelumnya.
+- Bagian **Laporan Keterlambatan** pada halaman **Laporan Harian**, menampilkan siswa yang tercatat terlambat pada tanggal terpilih beserta keterangannya tanpa terpengaruh filter pencarian presensi.
+- Utilitas `src/utils/studentIdentity.js` untuk pencocokan identitas siswa yang konsisten di seluruh halaman.
+
+### Diubah
+
+- `ID_Siswa` kini menjadi kunci identitas utama; `NISN` hanya dipakai sebagai fallback untuk data lama yang belum memiliki `ID_Siswa`.
+- Nilai `ID_Siswa`, `NIS`, dan `NISN` disimpan sebagai teks apa adanya di Google Sheet agar *leading zero* tidak hilang. Template Excel Master Siswa juga memaksa kolom NISN menjadi teks.
+- Pencocokan data di Dashboard, Laporan, Panggilan, Pencarian, Tanggungan, Presensi, Keuangan, Catatan Terlambat, dan notifikasi memakai helper identitas yang sama.
+- `gas/Code.gs` otomatis melengkapi `ID_Siswa`/`NISN` yang kosong dari `Master_Siswa` pada `appendData`, `updateData`, dan `bulkCreateTerlambat`.
+- Dokumentasi rilis diselaraskan: `README.md`, `CHANGELOG.md`, `RELEASE_NOTES_v5.0.2.md`, dan `PANDUAN_UPDATE.md`.
+
+### Diperbaiki
+
+- Notifikasi pembayaran kas tidak lagi gagal ketika `NISN` bertipe angka atau memiliki *leading zero*.
+- Rekap tanggungan dan pembaruan histori kelas tidak lagi tertukar ketika `NISN` kosong atau berbeda format.
+- Antrean kas lama tetap menyimpan `NISN` yang benar saat disimpan, termasuk draft yang dibuat sebelum perbaikan.
+
 ## [5.0.1] - 2026-11-20
 
 ### Ditambahkan
@@ -40,5 +62,6 @@ Semua perubahan signifikan pada Siswa.Hub dicatat di file ini. Format mengikuti 
 - Navigasi bawah dan sidebar lebih ramah layar kecil; perpindahan halaman tidak lagi mereset state form.
 - Pengecekan versi dan polling notifikasi dibuat lebih hemat.
 
+[5.0.2]: https://github.com/lukmanhasyim-ship-it/Siswa.Hub/releases/tag/v5.0.2
 [5.0.1]: https://github.com/lukmanhasyim-ship-it/Siswa.Hub/releases/tag/v5.0.1
 [5.0.0]: https://github.com/lukmanhasyim-ship-it/Siswa.Hub/releases/tag/v5.0.0
