@@ -19,13 +19,13 @@ Panduan ini dipakai saat memperbarui instalasi Siswa.Hub ke **v5.0.2** (dan dapa
 
 ## 2. File dan konfigurasi yang WAJIB dipertahankan
 
-Jangan menimpa item ini dengan nilai contoh dari README atau dari repository.
+Jangan menimpa item ini dengan nilai contoh dari repository. Untuk **instalasi baru**, file-file lokal di bawah dibuat dari template `.env.example`, `.clasp.json.example`, dan `.firebaserc.example` yang memang ikut di-`clone`. Untuk **upgrade**, pertahankan file lokal yang sudah Anda isi.
 
 | Item | Lokasi | Fungsi | Catatan penting |
 |---|---|---|---|
-| `.env` | Root proyek | `VITE_GOOGLE_CLIENT_ID` untuk login Google dan `VITE_GAS_API_URL` untuk alamat Web App Apps Script | File ini tidak ikut di-commit. Jika URL `/exec` berubah setelah deploy backend, perbarui nilainya lalu build ulang frontend. |
-| `.clasp.json` | Root proyek | `scriptId` dan `rootDir: gas` | Menentukan project Apps Script tujuan `clasp push`. Jangan ganti `scriptId` kecuali Anda memang berpindah project. |
-| `.firebaserc` | Root proyek | Project ID Firebase Hosting | Menentukan ke mana `firebase deploy` akan mengirim `dist`. |
+| `.env` | Root proyek | `VITE_GOOGLE_CLIENT_ID` untuk login Google dan `VITE_GAS_API_URL` untuk alamat Web App Apps Script | Dibuat dari `.env.example`; tidak ikut di-commit. Jika URL `/exec` berubah setelah deploy backend, perbarui nilainya lalu build ulang frontend. |
+| `.clasp.json` | Root proyek | `scriptId` dan `rootDir: gas` | Dibuat dari `.clasp.json.example`; tidak ikut di-commit. Menentukan project Apps Script tujuan `clasp push`. Jangan ganti `scriptId` kecuali Anda memang berpindah project. |
+| `.firebaserc` | Root proyek | Project ID Firebase Hosting | Dibuat dari `.firebaserc.example`; tidak ikut di-commit. Menentukan ke mana `firebase deploy` akan mengirim `dist`. |
 | `firebase.json` | Root proyek | `hosting.public = dist` dan rewrite SPA ke `index.html` | Diperlukan agar routing React tetap bekerja setelah deploy. |
 | `gas/appsscript.json` | Folder `gas` | `timeZone: Asia/Jakarta`, `oauthScopes`, `webapp.executeAs`, `webapp.access` | Jangan timpa dengan pengaturan default baru. Jika `clasp push` meminta scope tambahan, setujui hanya sesuai kebutuhan aplikasi. |
 | Spreadsheet produksi beserta semua sheet | Google Sheet | Menyimpan seluruh data aplikasi | Jangan buat Spreadsheet baru atau menghapus header. Fungsi `ensureHeaders()` hanya menambah kolom yang belum ada. Cadangkan sebelum upgrade. |
@@ -50,6 +50,7 @@ Jangan menimpa item ini dengan nilai contoh dari README atau dari repository.
 | `README.md`, `CHANGELOG.md`, `RELEASE_NOTES_v5.0.2.md`, `PANDUAN_UPDATE.md` | Dokumentasi rilis. |
 | `dist/` | Hasil `npm run build`; selalu diganti saat deploy. |
 | `.ua/**` | Artefak knowledge-graph yang dihasilkan otomatis; tidak perlu disalin manual. |
+| `.env.example`, `.clasp.json.example`, `.firebaserc.example` | Template konfigurasi yang ikut di-`clone`; boleh ditimpa oleh rilis terbaru. Jangan menyimpan nilai asli di sini. |
 
 ---
 
@@ -77,7 +78,15 @@ git fetch --all --tags
 git checkout v5.0.2
 ```
 
-Jika Anda tidak memakai Git, ekstrak rilis ke folder lain lalu salin file konfigurasi dari bagian 2 ke folder baru.
+Jika Anda memakai **clone baru** (bukan folder instalasi lama), buat file lokal dari template yang disediakan repo:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item .clasp.json.example .clasp.json
+Copy-Item .firebaserc.example .firebaserc
+```
+
+Lalu isi `.env`, `.clasp.json`, dan `.firebaserc` dengan nilai dari instalasi lama Anda. Jika Anda tidak memakai Git, ekstrak rilis ke folder lain lalu salin file konfigurasi dari bagian 2 ke folder baru.
 
 ### 4.3 Deploy backend Apps Script
 

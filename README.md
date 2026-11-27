@@ -139,7 +139,18 @@ Buat **Google Spreadsheet** baru. Jalankan `setupSpreadsheet()` dari editor Apps
 8. **Izinkan (Grant) semua permission** yang diminta saat pertama deploy. Jika ada peringatan "This app isn't verified", klik **Advanced** > **Go to SiswaHub_API (unsafe)** — ini aman karena script Anda sendiri.
 9. Setelah deploy berhasil, **salin Web App URL** (contoh: `https://script.google.com/macros/s/ABCDEF12345/exec`). URL ini akan digunakan di frontend.
 
-> **⚠️ PENTING:** Setiap kali Anda mengubah kode `Code.gs`, Anda harus melakukan **Deploy > New Deployment** (atau **Manage Deployments > Deploy**) agar perubahan diterapkan. URL Web App (`/exec`) tetap sama, yang berubah adalah versi deployment yang aktif — jadi URL di `.env` tidak perlu diganti.
+> **⚠️ PENTING:** Setiap kali Anda mengubah kode `Code.gs`, Anda harus melakukan **Deploy > New Deployment** (atau **Manage Deployments > Deploy**) agar perubahan diterapkan. URL Web App (`/exec`) biasanya tetap sama, yang berubah adalah versi deployment yang aktif. Jika Anda sengaja membuat **New Deployment** untuk merotasi URL karena URL lama terekspos, salin URL baru dan perbarui `VITE_GAS_API_URL` di `.env`, lalu build ulang frontend.
+
+#### Push kode backend via clasp (opsional)
+
+Jika Anda memperbarui `Code.gs` dari lokal, salin `.clasp.json.example` menjadi `.clasp.json`, isi `scriptId` dari **Project Settings**, lalu jalankan:
+
+```bash
+npx clasp login
+npx clasp push
+```
+
+Setelah itu tetap lakukan Deploy/Update deployment di editor Apps Script agar kode baru aktif.
 
 #### Menjalankan Setup Awal Spreadsheet
 
@@ -205,10 +216,23 @@ cd Siswa.Hub
 # 2. Install dependencies
 npm install
 
-# 3. Buat file .env di root folder proyek
+# 3. Buat file konfigurasi lokal dari template
+cp .env.example .env
+cp .firebaserc.example .firebaserc
+cp .clasp.json.example .clasp.json
 ```
 
-Isi file `.env` dengan:
+> **PowerShell:** `Copy-Item .env.example .env`, `Copy-Item .firebaserc.example .firebaserc`, `Copy-Item .clasp.json.example .clasp.json`.
+
+Ketiga file tersebut **tidak ikut di-commit** dan sengaja tidak dikirim saat `git clone`. Isi nilainya secara lokal menurut tabel berikut:
+
+| File | Fungsi | Sumber nilai |
+|---|---|---|
+| `.env` | `VITE_GOOGLE_CLIENT_ID` untuk login dan `VITE_GAS_API_URL` untuk alamat API | Google Cloud Console (langkah 3) dan Web App URL (langkah 2.9) |
+| `.firebaserc` | Menentukan project Firebase Hosting tujuan deploy | Firebase Console → **Project settings → Project ID**, atau hasil `firebase use --add` |
+| `.clasp.json` | Menentukan project Apps Script tujuan `clasp push` | Apps Script → **Project Settings → Script ID** |
+
+#### Konfigurasi `.env`
 
 ```env
 # Client ID dari Google Cloud Console (langkah 3)
@@ -219,6 +243,29 @@ VITE_GAS_API_URL=https://script.google.com/macros/s/ABCDEF12345/exec
 ```
 
 Hanya dua variabel di atas yang dibaca aplikasi (`VITE_GOOGLE_CLIENT_ID` oleh `App.jsx`, `VITE_GAS_API_URL` oleh `utils/gasClient.js`). Firebase dipakai untuk hosting statis saja, jadi tidak perlu variabel environment Firebase.
+
+#### Konfigurasi `.firebaserc`
+
+```json
+{
+  "projects": {
+    "default": "your-firebase-project-id"
+  }
+}
+```
+
+Ganti `your-firebase-project-id` dengan Project ID Firebase Anda. Alias `default` boleh diganti, tetapi `npx firebase deploy` memakai alias default. File ini juga dibuat otomatis oleh `firebase init`/`firebase use --add`; jika Anda sudah membuatnya dari template, pastikan project ID-nya sama dengan proyek yang dipilih.
+
+#### Konfigurasi `.clasp.json`
+
+```json
+{
+  "scriptId": "YOUR_APPS_SCRIPT_ID",
+  "rootDir": "gas"
+}
+```
+
+Template `.clasp.json.example` berisi `scriptId` placeholder dan `rootDir: gas`. Ganti `YOUR_APPS_SCRIPT_ID` dengan Script ID proyek Apps Script Anda. File ini hanya diperlukan jika Anda mendorong kode backend memakai `clasp`. Untuk deploy manual lewat editor Apps Script, nilai placeholder boleh dibiarkan.
 
 ```bash
 # 4. Jalankan development server
@@ -252,6 +299,8 @@ npx firebase init
 # 5. Deploy
 npx firebase deploy
 ```
+
+> Perintah `firebase init` / `firebase use --add` akan menulis project ID ke `.firebaserc`. Jika Anda membuat file dari `.firebaserc.example`, pastikan project ID-nya sama dengan proyek yang dipilih.
 
 > Firebase di sini hanya berfungsi sebagai **hosting statis** untuk folder `dist`. Proses login sepenuhnya memakai Google OAuth (Google Identity Services) di sisi klien, jadi tidak perlu mengaktifkan Firebase Authentication.
 
@@ -380,13 +429,17 @@ Wali-Kelas/
 │   │   └── xlsxLoader.js        # Loader XLSX via CDN SheetJS
 │   ├── App.jsx                  # Routing + proteksi role
 │   └── main.jsx                 # Entry point Vite
-├── .env                         # Environment variables (TIDAK di-commit)
+├── .env.example                 # Template VITE_GOOGLE_CLIENT_ID & VITE_GAS_API_URL
+├── .firebaserc.example          # Template project ID Firebase Hosting
+├── .clasp.json.example          # Template Script ID Apps Script (rootDir: gas)
 ├── firebase.json                # Konfigurasi Firebase Hosting (public: dist)
 ├── vite.config.js               # Vite + PWA service worker
 ├── tailwind.config.js
 ├── package.json
 └── README.md
 ```
+
+> File `.env`, `.firebaserc`, dan `.clasp.json` dibuat dari template di atas, masuk `.gitignore`, dan tidak pernah di-commit. Clone baru hanya berisi file `.example`.
 
 ---
 
@@ -408,6 +461,7 @@ Wali-Kelas/
 *   **Biaya**: Google Sheets gratis untuk penggunaan normal. Batas 10MB per sheet dan 5 juta cells per spreadsheet sudah lebih dari cukup untuk satu kelas (30-40 siswa selama 3 tahun).
 *   **Ketersediaan**: Pastikan spreadsheet tidak dihapus/dipindahkan. Cadangan (backup) spreadsheet secara berkala.
 *   **Keamanan**: GAS Web App dijalankan sebagai **pemilik script** (Anda). File yang diupload ke Drive hanya bisa diakses oleh script via `DriveApp.getFileById()` — tidak ada akses publik.
+*   **Konfigurasi lokal**: `.env`, `.firebaserc`, dan `.clasp.json` tidak pernah di-commit; clone baru hanya berisi `.env.example`, `.firebaserc.example`, dan `.clasp.json.example`. Jangan bagikan URL Web App `/exec` karena Web App berjalan sebagai pemilik script. Jika URL terekspos, rotasi dengan **Deploy → New Deployment**, lalu perbarui `VITE_GAS_API_URL` di `.env` dan build ulang frontend.
 *   **CORS**: GAS Web App sudah mendukung CORS. Jika ada error CORS, pastikan Anda mendeploy ulang setelah perubahan.
 *   **Deploy Backend**: Setiap perubahan `gas/Code.gs` **wajib** di-deploy ulang lewat **Deploy → New Deployment** (bukan hanya Save/Update deployment). Action baru seperti `BULK_CREATE_TERLAMBAT` tidak akan dikenal sampai deployment baru aktif — frontend akan menampilkan pesan "Unknown action" sebagai petunjuk.
 *   **Deploy Frontend**: Setiap perubahan kode harus diikuti `npm run build` lalu deploy ulang folder `dist`. Karena service worker PWA menyimpan bundle lama, lakukan **hard refresh** (Ctrl+Shift+R) atau hapus service worker jika nomor versi di sidebar belum berubah.

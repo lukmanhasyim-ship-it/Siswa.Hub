@@ -2,6 +2,17 @@
 
 Semua perubahan signifikan pada Siswa.Hub dicatat di file ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan versi menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Ditambahkan
+
+- Template `.env.example`, `.firebaserc.example`, dan `.clasp.json.example` beserta panduan konfigurasi di `README.md` agar instalasi baru tidak perlu menyalin nilai lokal dari repo.
+
+### Diubah
+
+- `.env`, `.firebaserc`, `.clasp.json`, dan cache `.firebase/` tidak lagi dilacak Git serta masuk `.gitignore`. Clone baru hanya menerima template tanpa kredensial atau project ID asli.
+- `PANDUAN_UPDATE.md` diperbarui untuk membedakan instalasi baru (buat file dari template) dan upgrade (pertahankan file lokal yang sudah ada).
+
 ## [5.0.2] - 2026-11-27
 
 ### Ditambahkan
